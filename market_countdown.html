@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Countdown do Otwarcia Rynków</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            margin-bottom: 40px;
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .markets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .market-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .market-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .market-card.open {
+            background: rgba(76, 175, 80, 0.2);
+            border-color: rgba(76, 175, 80, 0.5);
+        }
+
+        .market-card.closed {
+            background: rgba(244, 67, 54, 0.2);
+            border-color: rgba(244, 67, 54, 0.5);
+        }
+
+        .market-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .market-name {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .market-flag {
+            font-size: 2em;
+        }
+
+        .market-time {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 15px;
+        }
+
+        .countdown {
+            font-size: 2em;
+            font-weight: bold;
+            text-align: center;
+            padding: 15px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .status.open {
+            background: rgba(76, 175, 80, 0.3);
+            color: #a5d6a7;
+        }
+
+        .status.closed {
+            background: rgba(244, 67, 54, 0.3);
+            color: #ef9a9a;
+        }
+
+        .current-time {
+            text-align: center;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .markets-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⏰ Countdown do Otwarcia Rynków</h1>
+        <p class="subtitle">Śledzenie czasu otwarcia głównych giełd światowych</p>
+        
+        <div class="current-time" id="currentTime"></div>
+        
+        <div class="markets-grid" id="marketsGrid"></div>
+    </div>
+
+    <script>
+        const markets = [
+            {
+                name: 'Londyn (LSE)',
+                flag: '🇬🇧',
+                timezone: 'Europe/London',
+                openTime: { hours: 8, minutes: 0 },
+                closeTime: { hours: 16, minutes: 30 },
+                days: [1, 2, 3, 4, 5] // Pon-Pt
+            },
+            {
+                name: 'Warszawa (GPW)',
+                flag: '🇵🇱',
+                timezone: 'Europe/Warsaw',
+                openTime: { hours: 9, minutes: 0 },
+                closeTime: { hours: 17, minutes: 0 },
+                days: [1, 2, 3, 4, 5]
+            },
+            {
+                name: 'Frankfurt (FSE)',
+                flag: '🇩🇪',
+                timezone: 'Europe/Berlin',
+                openTime: { hours: 9, minutes: 0 },
+                closeTime: { hours: 17, minutes: 30 },
+                days: [1, 2, 3, 4, 5]
+            },
+            {
+                name: 'Nowy Jork (NYSE)',
+                flag: '🇺🇸',
+                timezone: 'America/New_York',
+                openTime: { hours: 9, minutes: 30 },
+                closeTime: { hours: 16, minutes: 0 },
+                days: [1, 2, 3, 4, 5]
+            },
+            {
+                name: 'Tokio (TSE)',
+                flag: '🇯🇵',
+                timezone: 'Asia/Tokyo',
+                openTime: { hours: 9, minutes: 0 },
+                closeTime: { hours: 15, minutes: 0 },
+                days: [1, 2, 3, 4, 5]
+            },
+            {
+                name: 'Shanghai (SSE)',
+                flag: '🇨🇳',
+                timezone: 'Asia/Shanghai',
+                openTime: { hours: 9, minutes: 30 },
+                closeTime: { hours: 15, minutes: 0 },
+                days: [1, 2, 3, 4, 5]
+            },
+            {
+                name: 'Hong Kong (HKEX)',
+                flag: '🇭🇰',
+                timezone: 'Asia/Hong_Kong',
+                openTime: { hours: 9, minutes: 30 },
+                closeTime: { hours: 16, minutes: 0 },
+                days: [1, 2, 3, 4, 5]
+            },
+            {
+                name: 'Sydney (ASX)',
+                flag: '🇦🇺',
+                timezone: 'Australia/Sydney',
+                openTime: { hours: 10, minutes: 0 },
+                closeTime: { hours: 16, minutes: 0 },
+                days: [1, 2, 3, 4, 5]
+            }
+        ];
+
+        function getMarketTime(timezone) {
+            return new Date(new Date().toLocaleString('en-US', { timeZone: timezone }));
+        }
+
+        function isMarketOpen(market) {
+            const marketTime = getMarketTime(market.timezone);
+            const day = marketTime.getDay();
+            
+            if (!market.days.includes(day)) {
+                return false;
+            }
+
+            const currentMinutes = marketTime.getHours() * 60 + marketTime.getMinutes();
+            const openMinutes = market.openTime.hours * 60 + market.openTime.minutes;
+            const closeMinutes = market.closeTime.hours * 60 + market.closeTime.minutes;
+
+            return currentMinutes >= openMinutes && currentMinutes < closeMinutes;
+        }
+
+        function getNextOpenTime(market) {
+            const marketTime = getMarketTime(market.timezone);
+            let nextOpen = new Date(marketTime);
+            
+            nextOpen.setHours(market.openTime.hours, market.openTime.minutes, 0, 0);
+
+            const currentDay = marketTime.getDay();
+            const currentMinutes = marketTime.getHours() * 60 + marketTime.getMinutes();
+            const openMinutes = market.openTime.hours * 60 + market.openTime.minutes;
+
+            // Jeśli dzisiaj rynek jest otwarty ale jeszcze nie otworzony
+            if (market.days.includes(currentDay) && currentMinutes < openMinutes) {
+                return nextOpen;
+            }
+
+            // Szukaj następnego dnia roboczego
+            for (let i = 1; i <= 7; i++) {
+                nextOpen.setDate(nextOpen.getDate() + 1);
+                if (market.days.includes(nextOpen.getDay())) {
+                    nextOpen.setHours(market.openTime.hours, market.openTime.minutes, 0, 0);
+                    return nextOpen;
+                }
+            }
+
+            return nextOpen;
+        }
+
+        function formatCountdown(ms) {
+            const hours = Math.floor(ms / (1000 * 60 * 60));
+            const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((ms % (1000 * 60)) / 1000);
+
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        function updateMarkets() {
+            const grid = document.getElementById('marketsGrid');
+            grid.innerHTML = '';
+
+            markets.forEach(market => {
+                const isOpen = isMarketOpen(market);
+                const marketTime = getMarketTime(market.timezone);
+                const nextOpen = getNextOpenTime(market);
+                const timeUntilOpen = nextOpen - marketTime;
+
+                const card = document.createElement('div');
+                card.className = `market-card ${isOpen ? 'open' : 'closed'}`;
+
+                const timeString = marketTime.toLocaleTimeString('pl-PL', { 
+                    hour: '2-digit', 
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+
+                card.innerHTML = `
+                    <div class="market-header">
+                        <div class="market-name">${market.name}</div>
+                        <div class="market-flag">${market.flag}</div>
+                    </div>
+                    <div class="market-time">
+                        Czas lokalny: ${timeString}<br>
+                        Godziny: ${String(market.openTime.hours).padStart(2, '0')}:${String(market.openTime.minutes).padStart(2, '0')} - ${String(market.closeTime.hours).padStart(2, '0')}:${String(market.closeTime.minutes).padStart(2, '0')}
+                    </div>
+                    <div class="countdown">
+                        ${isOpen ? 'OTWARTY' : formatCountdown(timeUntilOpen)}
+                    </div>
+                    <div class="status ${isOpen ? 'open' : 'closed'}">
+                        ${isOpen ? '🟢 Rynek otwarty' : '🔴 Rynek zamknięty'}
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            // Update current time
+            const now = new Date();
+            document.getElementById('currentTime').innerHTML = `
+                Twój czas lokalny: ${now.toLocaleDateString('pl-PL', { 
+                    weekday: 'long', 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                })} ${now.toLocaleTimeString('pl-PL')}
+            `;
+        }
+
+        // Update every second
+        updateMarkets();
+        setInterval(updateMarkets, 1000);
+    </script>
+</body>
+</html>
